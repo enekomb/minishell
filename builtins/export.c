@@ -3,100 +3,98 @@
 /*                                                        :::      ::::::::   */
 /*   export.c                                           :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ngastana < ngastana@student.42urduliz.c    +#+  +:+       +#+        */
+/*   By: ngastana <ngastana@student.42urduliz.c     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/05/01 16:09:42 by ngastana          #+#    #+#             */
-/*   Updated: 2024/07/13 17:16:52 by ngastana         ###   ########.fr       */
+/*   Updated: 2026/12/30 15:00:00 by ngastana         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
+#include <stdio.h>
+#include <stdlib.h>
 
-char	**create_matrix(char **env, int flag)
+/* Letters, numbers and _, but the first one cannot be a number. */
+static bool	is_valid_name(const char *variable)
 {
-	int		i;
-	char	**export;
+	const size_t	length = get_name_length(variable);
+	size_t			index;
 
-	i = 0;
-	while (env[i] != NULL)
-		i++;
-	export = ft_calloc(sizeof(char *), (i + flag));
-	i = -1;
-	if (flag == 0)
-		while (env[++i +1] != NULL)
-			export[i] = ft_strdup(env[i]);
-	else if (env[i] == NULL)
-		while (env[++i] != NULL)
-			export[i] = ft_strdup(env[i]);
-	return (export);
+	if (length == 0 || ft_isdigit(variable[0]))
+		return (false);
+	index = 0;
+	while (index < length)
+	{
+		if (!ft_isalnum(variable[index]) && variable[index] != '_')
+			return (false);
+		index++;
+	}
+	return (true);
 }
 
-static void	print_export(char **export)
+static void	print_variable(const char *variable)
 {
-	int	i;
-	int	j;
+	const int	name_length = get_name_length(variable);
 
-	i = -1;
-	export_sort(export);
-	while (export[++i])
-	{
-		j = 0;
-		printf("declare -x ");
-		while (export[i][j])
-		{
-			printf("%c", export[i][j]);
-			if (export[i][j] == '=')
-				printf("\"");
-			if (export[i][j + 1] == '\0' && ft_strchr(export[i], '='))
-				printf("\"");
-			j++;
-		}
-		printf("\n");
-	}
-}
-
-static void	ft_export_utils(t_mini *mini, t_token *current)
-{
-	if (!search_in_matrix(current->value, mini->export))
-	{
-		mini->export = add_to_matrix(current->value, mini->export);
-		if (ft_strchr(current->value, '='))
-			mini->enviroment = add_to_matrix(current->value,
-					mini->enviroment);
-	}
+	if (variable[name_length] == '=')
+		printf("declare -x %.*s=\"%s\"\n", name_length, variable,
+			variable + name_length + 1);
 	else
+		printf("declare -x %s\n", variable);
+}
+
+/* After a swap it goes back one place, in case it has to go up further. */
+static void	sort_variables(char **variables)
+{
+	char	*first;
+	int		index;
+
+	index = 0;
+	while (variables[index] && variables[index + 1])
 	{
-		change_value(current->value, mini->export);
-		if (search_in_matrix(current->value, mini->enviroment))
-			change_value(current->value, mini->enviroment);
-		else if (ft_strchr(current->value, '='))
-			mini->enviroment = add_to_matrix(current->value,
-					mini->enviroment);
+		first = variables[index];
+		if (ft_strncmp(first, variables[index + 1], ft_strlen(first) + 1) > 0)
+		{
+			variables[index] = variables[index + 1];
+			variables[index + 1] = first;
+			if (index > 0)
+				index--;
+		}
+		else
+			index++;
 	}
 }
 
-int	ft_export(t_mini *mini, t_token *token)
+/* Without a value, the variable is only shown in the list of "export". */
+static int	export_variable(t_shell *shell, const char *variable)
 {
-	t_token	*current;
+	if (!is_valid_name(variable))
+		return (print_error(variable, "not a valid identifier", EXIT_FAILURE));
+	if (ft_strchr(variable, '='))
+		set_and_export(shell, variable);
+	else if (find_variable(variable, shell->exported) < 0)
+		set_variable(variable, &shell->exported);
+	return (EXIT_SUCCESS);
+}
 
-	current = token;
-	g_status = 0;
-	if (!token)
-		return (print_export(mini->export), 0);
-	else
+int	run_export(t_shell *shell, char **arguments)
+{
+	int	index;
+	int	status;
+
+	index = 0;
+	if (!arguments[1])
 	{
-		while (current)
-		{
-			if (!check_value(current->value))
-			{
-				g_status = 1;
-				current = current->next;
-				continue ;
-			}
-			else
-				ft_export_utils(mini, current);
-			current = current->next;
-		}
+		sort_variables(shell->exported);
+		while (shell->exported[index])
+			print_variable(shell->exported[index++]);
+		return (EXIT_SUCCESS);
 	}
-	return (0);
+	status = EXIT_SUCCESS;
+	while (arguments[++index])
+	{
+		if (export_variable(shell, arguments[index]) != EXIT_SUCCESS)
+			status = EXIT_FAILURE;
+	}
+	return (status);
 }

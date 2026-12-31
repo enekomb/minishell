@@ -1,12 +1,6 @@
-.DS_Store
-main/*.o
-parsing/*.o
-token/*.o
-libft/*.o
-exec/*.o
-builtins/*.o
 minishell
-.vscode
-.out
+build/
 *.o
 *.a
+.DS_Store
+__pycache__/

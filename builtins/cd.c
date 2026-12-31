@@ -3,123 +3,77 @@
 /*                                                        :::      ::::::::   */
 /*   cd.c                                               :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: emunoz < emunoz@student.42urduliz.com >    +#+  +:+       +#+        */
+/*   By: emunoz <emunoz@student.42urduliz.com>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/30 17:32:21 by ngastana          #+#    #+#             */
-/*   Updated: 2024/07/10 10:56:18 by emunoz           ###   ########.fr       */
+/*   Updated: 2026/12/30 15:00:00 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
-static void	update_env(t_mini *mini, char *old_env, char *new_env)
+/* `name` includes the equals sign. */
+static void	remember_folder(t_shell *shell, const char *name,
+	const char *folder)
 {
-	char	*new_env_str;
-	int		i;
+	char	*variable;
 
-	i = 0;
-	while (mini->enviroment[i]
-		&& (ft_strncmp(old_env, mini->enviroment[i], ft_strlen(old_env))))
-		i++;
-	if (mini->enviroment[i])
-	{
-		new_env_str = malloc(sizeof(char) * (ft_strlen(old_env)
-					+ ft_strlen(new_env) + 1));
-		if (!new_env_str)
-			return ;
-		ft_strlcpy(new_env_str, mini->enviroment[i], ft_strlen(old_env) + 1);
-		new_env_str[ft_strlen(old_env)] = '=';
-		ft_strlcpy(new_env_str + ft_strlen(old_env) + 1,
-			new_env, ft_strlen(new_env) + 1);
-		free (mini->enviroment[i]);
-		mini->enviroment[i] = new_env_str;
-	}
-}
-
-static char	*get_envlst(t_mini *mini, char *new_env)
-{
-	int	i;
-
-	i = 0;
-	while (mini->enviroment[i])
-	{
-		if (ft_strncmp(new_env, mini->enviroment[i], ft_strlen(new_env)) == 0)
-			return (mini->enviroment[i] + ft_strlen(new_env) + 1);
-		i++;
-	}
-	return (NULL);
-}
-
-static void	go_home(t_mini *mini)
-{
-	char	*home;
-
-	update_env(mini, "OLDPWD", get_envlst(mini, "PWD"));
-	home = get_envlst(mini, "HOME");
-	if (!home)
-	{
-		g_status = 1;
-		ft_putstr_fd("cd: HOME not set\n", 2);
+	if (!folder)
 		return ;
-	}
-	else if (chdir(home) == 0)
-		update_env(mini, "PWD", home);
-	g_status = 0;
+	variable = ft_strjoin(name, folder);
+	if (variable)
+		set_and_export(shell, variable);
+	free(variable);
 }
-// Hay que acortar
 
-int	ft_cd(t_mini *mini, t_token *current)
+/* "cd" goes home and "cd -" to the previous folder. */
+static const char	*choose_folder(t_shell *shell, const char *argument)
 {
-	char	*cwd;
-	char	*oldpwd;
+	const char	*folder;
 
-	if (!search_in_matrix("OLDPWD", mini->enviroment))
-		mini->enviroment = add_to_matrix("OLDPWD", mini->enviroment);
-	if (!search_in_matrix("PWD", mini->enviroment))
+	if (argument && ft_strncmp(argument, "-", 2) == 0)
 	{
-		cwd = getcwd(NULL, 0);
-		if (cwd)
-		{
-			mini->enviroment = add_to_matrix(ft_strjoin("PWD=", cwd),
-					mini->enviroment);
-			free(cwd);
-		}
-	}
-	if (!current || (current->value[0] == '~' && current->value[1] == '\0')
-		|| (current->value[0] == '-' && current->value[1] == '-'
-			&& current->value[2] == '\0'))
-		return (go_home(mini), 0);
-	else if ((current->value[0] == '-' && current->value[1] == '\0'))
-	{
-		oldpwd = get_envlst(mini, "OLDPWD");
-		if (oldpwd)
-		{
-			update_env(mini, "PWD", oldpwd);
-			printf("%s\n", oldpwd);
-			chdir(oldpwd);
-		}
+		folder = get_value("OLDPWD", shell->environment);
+		if (folder)
+			printf("%s\n", folder);
 		else
-			ft_putstr_fd("cd: OLDPWD not set\n", 2);
-		g_status = 0;
-		return (0);
+			print_error("cd", "OLDPWD not set", EXIT_FAILURE);
+		return (folder);
 	}
-	if (chdir(current->value) != 0)
+	if (argument && ft_strncmp(argument, "--", 3) != 0)
+		return (argument);
+	folder = get_value("HOME", shell->environment);
+	if (!folder)
+		print_error("cd", "HOME not set", EXIT_FAILURE);
+	return (folder);
+}
+
+int	run_cd(t_shell *shell, char **arguments)
+{
+	const char	*folder;
+	char		*old_folder;
+	char		*new_folder;
+
+	if (arguments[1] && arguments[2])
+		return (print_error("cd", "too many arguments", EXIT_FAILURE));
+	folder = choose_folder(shell, arguments[1]);
+	if (!folder)
+		return (EXIT_FAILURE);
+	old_folder = getcwd(NULL, 0);
+	if (chdir(folder) != 0)
 	{
-		g_status = 1;
-		return (perror("cd"), 1);
+		free(old_folder);
+		return (print_error(folder, strerror(errno), EXIT_FAILURE));
 	}
-	update_env(mini, "OLDPWD", get_envlst(mini, "PWD"));
-	cwd = getcwd(NULL, 0);
-	if (cwd)
-	{
-		update_env(mini, "PWD", cwd);
-		free (cwd);
-	}
-	else
-	{
-		g_status = 1;
-		return (perror ("cd"), 1);
-	}
-	g_status = 0;
-	return (0);
+	new_folder = getcwd(NULL, 0);
+	remember_folder(shell, "OLDPWD=", old_folder);
+	remember_folder(shell, "PWD=", new_folder);
+	free(old_folder);
+	free(new_folder);
+	return (EXIT_SUCCESS);
 }

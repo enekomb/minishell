@@ -3,39 +3,30 @@
 /*                                                        :::      ::::::::   */
 /*   env.c                                              :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: emunoz < emunoz@student.42urduliz.com >    +#+  +:+       +#+        */
+/*   By: emunoz <emunoz@student.42urduliz.com>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/16 15:34:57 by ngastana          #+#    #+#             */
-/*   Updated: 2024/07/10 11:06:45 by emunoz           ###   ########.fr       */
+/*   Updated: 2026/12/30 15:00:00 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
+#include <stdio.h>
+#include <stdlib.h>
 
-int	ft_env(char **env, t_token *token)
+int	run_env(t_shell *shell, char **arguments)
 {
-	t_token	*current;
-	int		i;
+	int	index;
 
-	i = 0;
-	g_status = 0;
-	current = token;
-	if (current == NULL)
-		while (env[i])
-			printf("%s\n", env[i++]);
-	else
+	if (arguments[1])
+		return (print_error("env", "arguments are not supported",
+				EXIT_FAILURE));
+	index = 0;
+	while (shell->environment[index])
 	{
-		while (current)
-		{
-			if (!ft_compare(current->value, "pwd"))
-				ft_pwd();
-			else
-			{
-				printf("env: No existe el archivo o el directorio\n");
-				g_status = 127;
-			}
-			current = current->next;
-		}
+		if (ft_strchr(shell->environment[index], '='))
+			printf("%s\n", shell->environment[index]);
+		index++;
 	}
-	return (0);
+	return (EXIT_SUCCESS);
 }

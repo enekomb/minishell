@@ -1,0 +1,92 @@
+echo hello   world
+echo "a b"   'c  d'
+echo a"b"'c'd
+echo "$HOME" '$HOME' "'$HOME'" $HOME/x
+echo $MISSING end
+echo "$MISSING" end
+echo $ "$" '$' a$ $"hello"
+echo $? ; true
+echo -n hello
+echo -nnn -n hello -n
+echo -x hello
+grep "a b" letters
+grep "a b" < letters | wc -l
+cat letters | grep a | sort -r | head -1
+yes | head -3
+ls missing
+ls | missing | wc -l
+missing
+/bin/missing
+/tmp
+./not_executable
+./script.sh one
+false
+true | false
+false | true
+export A=1\necho $A\nenv | grep ^A=
+export A="x y z"\necho $A "$A"
+export A=1 AB=2\nunset A\necho $A,$AB
+export 1A=3
+export A-B=3
+export A\nenv | grep ^A
+unset PATH\nls
+cd /usr\npwd\necho $PWD $OLDPWD\ncd -\npwd
+cd\npwd
+cd missing
+cd a b
+cd /tmp | pwd
+echo one > output1\necho two >> output1\ncat output1
+echo x > output1 > output2\ncat output1 output2
+< letters cat
+< missing cat
+> output3\nls output3
+echo a>output4 b\ncat output4
+cat < letters > output5 | wc -c\ncat output5
+cat << END\nhello $HOME\nEND
+cat << "END"\nhello $HOME\nEND
+cat << A << B\none\nA\ntwo\nB
+cat << END | tr a-z A-Z\nhello\nEND
+|
+| ls
+ls |
+ls | | wc
+echo >
+echo > | ls
+<
+echo "not closed
+""
+echo ""
+echo "" a
+''
+$MISSING
+$MISSING echo yes
+exit 42
+exit
+false\nexit
+exit abc
+exit 1 2\necho yesgue
+exit -1
+echo hello | exit 3
+pwd extra
+~
+echo ~ ~/x a~ "~"
+export X="a|b"\necho $X
+echo "a|b>c" 'x<y'
+sleep 0 | echo done
+export S="ls -l"\necho "$S"
+echo $?$?
+echo "status: $?"
+echo $HOMEX
+cat /dev/null | wc -c
+/bin/echo path
+../../bin/echo relative
+head -c 300000 /dev/zero | wc -c
+export B=2 A=1 C\nexport | grep -c "declare -x [ABC]"
+cat << END > output1\nhello\nEND\ncat output1
+echo a > ""
+"" x
+echo 'a'"$HOME"b > output2 | cat output2
+ls ||
+ls && pwd
+(ls)
+ls ;

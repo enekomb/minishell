@@ -3,60 +3,29 @@
 /*                                                        :::      ::::::::   */
 /*   unset.c                                            :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ngastana < ngastana@student.42urduliz.c    +#+  +:+       +#+        */
+/*   By: ngastana <ngastana@student.42urduliz.c     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/05/05 15:58:57 by ngastana          #+#    #+#             */
-/*   Updated: 2024/07/13 17:27:26 by ngastana         ###   ########.fr       */
+/*   Updated: 2026/12/30 15:00:00 by ngastana         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
+#include <stdlib.h>
 
-static void	remove_from(char *str, char **matrix)
+int	run_unset(t_shell *shell, char **arguments)
 {
-	int	i;
-	int	len;
+	int	index;
 
-	i = 0;
-	while (matrix[i] != NULL)
+	index = 1;
+	while (arguments[index])
 	{
-		if (ft_strlen_same(matrix[i]) < ft_strlen(str))
-			len = ft_strlen(str);
-		else
-			len = ft_strlen_same(matrix[i]);
-		if (!ft_strncmp(matrix[i], str, len))
+		if (!ft_strchr(arguments[index], '='))
 		{
-			while (matrix[i] != NULL)
-			{
-				free(matrix[i]);
-				if (matrix[i + 1] != NULL)
-					matrix[i] = ft_strdup(matrix[i + 1]);
-				else
-					matrix[i] = NULL;
-				i++;
-			}
-			return ;
+			remove_variable(arguments[index], shell->environment);
+			remove_variable(arguments[index], shell->exported);
 		}
-		i++;
+		index++;
 	}
-}
-
-int	ft_unset(t_mini *mini, t_token *token)
-{
-	t_token	*current;
-
-	current = token;
-	g_status = 0;
-	if (!current)
-		return (0);
-	else
-	{
-		if (search_in_matrix(current->value, mini->export))
-		{
-			remove_from(current->value, mini->export);
-			if (search_in_matrix(current->value, mini->enviroment))
-				remove_from(current->value, mini->enviroment);
-		}
-	}
-	return (0);
+	return (EXIT_SUCCESS);
 }

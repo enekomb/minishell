@@ -3,26 +3,30 @@
 /*                                                        :::      ::::::::   */
 /*   pwd.c                                              :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: ngastana  < ngastana@student.42urduliz.    +#+  +:+       +#+        */
+/*   By: ngastana <ngastana@student.42urduliz.c     +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/16 16:25:46 by ngastana          #+#    #+#             */
-/*   Updated: 2024/04/23 17:10:10 by ngastana         ###   ########.fr       */
+/*   Updated: 2026/12/30 15:00:00 by ngastana         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
+#include <errno.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
-int	ft_pwd(void)
+int	run_pwd(t_shell *shell, char **arguments)
 {
-	char	*cwd;
+	char	*folder;
 
-	cwd = NULL;
-	cwd = getcwd(cwd, 0);
-	if (!cwd)
-		return (1);
-	ft_putstr_fd(cwd, 1);
-	ft_putstr_fd("\n", 1);
-	free (cwd);
-	g_status = 0;
-	return (0);
+	(void)shell;
+	(void)arguments;
+	folder = getcwd(NULL, 0);
+	if (!folder)
+		return (print_error("pwd", strerror(errno), EXIT_FAILURE));
+	printf("%s\n", folder);
+	free(folder);
+	return (EXIT_SUCCESS);
 }

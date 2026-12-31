@@ -1,96 +1,82 @@
 # **************************************************************************** #
 #                                                                              #
-#                                                         :::      ::::::::    #
-#    Makefile                                           :+:      :+:    :+:    #
-#                                                     +:+ +:+         +:+      #
-#    By: ngastana < ngastana@student.42urduliz.c    +#+  +:+       +#+         #
-#                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2024/04/03 14:58:43 by ngastana          #+#    #+#              #
-#    Updated: 2024/07/13 16:19:47 by ngastana         ###   ########.fr        #
+#                                                          :::      ::::::::   #
+#   Makefile                                             :+:      :+:    :+:   #
+#                                                      +:+ +:+         +:+     #
+#   By: ngastana <ngastana@student.42urduliz.c       +#+  +:+       +#+        #
+#                                                  +#+#+#+#+#+   +#+           #
+#   Created: 2024/04/03 14:58:43 by ngastana            #+#    #+#             #
+#   Updated: 2026/12/30 15:00:00 by ngastana           ###   ########.fr       #
 #                                                                              #
 # **************************************************************************** #
 
-NAME = minishell
-LIBNAME = libft.a
-SRC =	./main/minishell.c \
-		./main/signals.c \
-		./exec/exec.c \
-		./exec/exec_builtin.c \
-		./exec/exec_redir.c \
-		./exec/exec_utils.c \
-		./token/token.c \
-		./token/handle_token.c \
-		./token/token_utils.c \
-		./token/handle_without_token.c \
-		./parsing/parse.c \
-		./parsing/parser_dolar.c \
-		./parsing/parse_consecutive_token.c \
-		./parsing/parse_DLESS_token.c \
-		./parsing/parse_PIPE_token.c \
-		./builtins/echo.c \
-		./builtins/env.c \
-		./builtins/pwd.c \
-		./builtins/cd.c \
-		./builtins/exit.c \
-		./builtins/export.c \
-		./builtins/export_sort.c \
-		./builtins/export_utils.c \
-		./builtins/unset.c \
-		./cleaning.c
+NAME		= minishell
+CC			= cc
+CFLAGS		= -Wall -Wextra -Werror
+LIBFT		= libft/libft.a
+BUILD		= build
+SOURCES		= main.c \
+			  builtins/cd.c \
+			  builtins/echo.c \
+			  builtins/env.c \
+			  builtins/exit.c \
+			  builtins/export.c \
+			  builtins/pwd.c \
+			  builtins/unset.c \
+			  environment/change_variables.c \
+			  environment/read_variables.c \
+			  executor/arguments.c \
+			  executor/command_signals.c \
+			  executor/execute.c \
+			  executor/find_builtin.c \
+			  executor/open_heredoc.c \
+			  executor/redirections.c \
+			  executor/run_command.c \
+			  executor/start_commands.c \
+			  lexer/characters.c \
+			  lexer/read_tokens.c \
+			  lexer/tokens.c \
+			  parser/check_syntax.c \
+			  parser/expand_variables.c \
+			  parser/expand_word.c \
+			  parser/expand_words.c \
+			  parser/parse.c \
+			  parser/read_heredocs.c \
+			  shell/shell.c \
+			  shell/signals.c \
+			  shell/utils.c
+OBJECTS		= $(SOURCES:%.c=$(BUILD)/%.o)
 
-OBJ = $(SRC:.c=.o)
-
-FLAGS = -Wall -Wextra -Werror -g3 -fPIE
-READFLAG =  -lreadline -L/Users/$(USER)/.brew/opt/readline/lib
-READINCLUDE = -I/Users/$(USER)/.brew/opt/readline/include
-
-.SILENT:
-
-CLR_RMV     := \033[0m
-GREEN       := \033[1;32m
-YELLOW      := \033[0;33m
-BLUE        := \033[0;34m
-CYAN        := \033[0;36m
-CURSIVE		:= \033[3m
+# On a Mac, readline comes from Homebrew: make READLINE=$(brew --prefix readline)
+ifdef READLINE
+CFLAGS		+= -I$(READLINE)/include
+LINK_FLAGS	= -L$(READLINE)/lib
+endif
 
 all: $(NAME)
 
-$(NAME): $(OBJ) $(LIBNAME)
-	@echo "$(BLUE)████████████████████████ Making minishell ██████████████████████$(YELLOW)"
-	@gcc $(FLAGS)   $(OBJ) $(LIBNAME) $(READFLAG) -o $(NAME)
-	@echo "$(CLR_RMV)███████████████████████ Compiling is DONE ██████████████████████$(RESET)"
-	@echo ""
-	@echo ""
-	@echo "███╗   ███╗██╗███╗   ██╗██╗███████╗██╗  ██╗███████╗██╗     ██╗     "
-	@echo "████╗ ████║██║████╗  ██║██║██╔════╝██║  ██║██╔════╝██║     ██║     "
-	@echo "██╔████╔██║██║██╔██╗ ██║██║███████╗███████║█████╗  ██║     ██║     "
-	@echo "██║╚██╔╝██║██║██║╚██╗██║██║╚════██║██╔══██║██╔══╝  ██║     ██║     "
-	@echo "██║ ╚═╝ ██║██║██║ ╚████║██║███████║██║  ██║███████╗███████╗███████╗"
-	@echo "╚═╝     ╚═╝╚═╝╚═╝  ╚═══╝╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝"
-	@echo ""	
-	@echo ""
-	@echo "$(CLR_RMV)██████████████ $(CURSIVE)  Done by : \033[1;91memunoz\033[m$(CURSIVE) and \033[1;91mngastana\033[m   ███████████████"$(RESET)
-	@echo ""
+$(NAME): $(OBJECTS) $(LIBFT)
+	$(CC) $(CFLAGS) $(OBJECTS) $(LIBFT) $(LINK_FLAGS) -lreadline -o $@
 
-$(LIBNAME):
-	@echo "$(BLUE)██████████████████████████ Making LIBFT ████████████████████████$(RESET)"
-	@$(MAKE) -C ./libft all > /dev/null
-	@$(MAKE) bonus -C ./libft all > /dev/null
-	@cp ./libft/libft.a $(LIBNAME)
+$(BUILD)/%.o: %.c minishell.h
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-%.o: %.c
-	@$(CC) $(READINCLUDE) -c $(FLAGS) $^ -o $@
+$(LIBFT):
+	$(MAKE) -C libft
+
+test: $(NAME)
+	python3 test/test_minishell.py
 
 clean:
-	@$(MAKE) -C ./libft clean > /dev/null
-	@rm -rf $(OBJ)
-	@echo "$(CYAN)████████████████████████ cleaning is DONE ██████████████████████$(RESET)"
+	rm -rf $(BUILD)
+	$(MAKE) -C libft clean
 
 fclean: clean
-	@$(MAKE) -C ./libft fclean > /dev/null
-	@rm -rf $(NAME) $(LIBNAME)
-	@echo "$(CYAN)███████████████████████ fcleaning is DONE  █████████████████████$(RESET)"
+	rm -f $(NAME)
+	$(MAKE) -C libft fclean
 
-re: fclean all
+re: fclean
+	$(MAKE) all
 
-.PHONY: all bonus clean fclean re
+.PHONY: all test clean fclean re

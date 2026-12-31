@@ -3,59 +3,46 @@
 /*                                                        :::      ::::::::   */
 /*   echo.c                                             :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: emunoz < emunoz@student.42urduliz.com >    +#+  +:+       +#+        */
+/*   By: emunoz <emunoz@student.42urduliz.com>      +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2024/04/23 19:05:49 by ngastana          #+#    #+#             */
-/*   Updated: 2024/07/10 11:01:47 by emunoz           ###   ########.fr       */
+/*   Updated: 2026/12/30 15:00:00 by emunoz           ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../minishell.h"
+#include <stdio.h>
+#include <stdlib.h>
 
-static void	ft_echo_utils(t_token *cur_token)
+/* -n, and also -nnn: no line break at the end. */
+static bool	is_no_newline_option(const char *argument)
 {
-	while (cur_token != NULL)
-	{
-		if (cur_token->type == T_PIPE || cur_token->type == T_AND
-			|| cur_token->type == T_NL)
-			return ;
-		if (cur_token->type != T_IDENTIFIER)
-		{
-			cur_token = cur_token->next;
-			cur_token = cur_token->next;
-			continue ;
-		}
-		if (ft_compare(cur_token->value, "$?"))
-			g_status = 0;
-		if (cur_token && !ft_compare(cur_token->value, "$?") && cur_token->next)
-			printf("%d ", g_status);
-		else if (cur_token && !ft_compare(cur_token->value, "$?"))
-			printf("%d", g_status);
-		else if (cur_token != NULL && cur_token->type == T_IDENTIFIER
-			&& cur_token->next && cur_token->next->type == T_IDENTIFIER)
-			printf("%s ", cur_token->value);
-		else if (cur_token != NULL && cur_token->type == T_IDENTIFIER)
-			printf("%s", cur_token->value);
-		if (cur_token != NULL)
-			cur_token = cur_token->next;
-	}
+	if (!argument || argument[0] != '-' || argument[1] != 'n')
+		return (false);
+	argument++;
+	while (*argument == 'n')
+		argument++;
+	return (*argument == '\0');
 }
 
-int	ft_echo(t_token *token)
+int	run_echo(t_shell *shell, char **arguments)
 {
-	t_token	*cur_token;
-	int		flag;
+	int		index;
+	bool	has_newline;
 
-	flag = 0;
-	cur_token = token;
-	cur_token = cur_token->next;
-	if (cur_token && !ft_compare(cur_token->value, "-n"))
+	(void)shell;
+	index = 1;
+	while (is_no_newline_option(arguments[index]))
+		index++;
+	has_newline = index == 1;
+	while (arguments[index])
 	{
-		flag = 1;
-		cur_token = cur_token->next;
+		printf("%s", arguments[index]);
+		index++;
+		if (arguments[index])
+			printf(" ");
 	}
-	ft_echo_utils(cur_token);
-	if (flag == 0)
+	if (has_newline)
 		printf("\n");
-	return (0);
+	return (EXIT_SUCCESS);
 }
