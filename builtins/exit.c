@@ -16,7 +16,7 @@
 #include <unistd.h>
 
 /* It counts downwards, because the lowest number has no positive one. */
-static bool	read_number(const char *text, long *number)
+static bool	read_number(const char *text, long long *number)
 {
 	const bool	is_negative = *text == '-';
 	int			digit;
@@ -29,12 +29,12 @@ static bool	read_number(const char *text, long *number)
 	while (ft_isdigit(*text))
 	{
 		digit = *text - '0';
-		if (*number < (LONG_MIN + digit) / 10)
+		if (*number < (LLONG_MIN + digit) / 10)
 			return (false);
 		*number = *number * 10 - digit;
 		text++;
 	}
-	if (*text || (!is_negative && *number == LONG_MIN))
+	if (*text || (!is_negative && *number == LLONG_MIN))
 		return (false);
 	if (!is_negative)
 		*number = -*number;
@@ -44,7 +44,7 @@ static bool	read_number(const char *text, long *number)
 /* It does not end the program: main does, after freeing everything. */
 int	run_exit(t_shell *shell, char **arguments)
 {
-	long	number;
+	long long	number;
 
 	if (isatty(STDIN_FILENO))
 		ft_putstr_fd("exit\n", STDERR_FILENO);
