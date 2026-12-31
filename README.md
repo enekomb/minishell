@@ -1,73 +1,82 @@
-# minishell — UNIX Shell in C
+# Minishell
 
-> 42 Urduliz — Common Core project
+**A terminal made from scratch, with its pipes and its quirks.**
 
-A fully functional **UNIX command-line interpreter** built from scratch in C, replicating the core behavior of `bash`.
+42 Urduliz · July 2024 · In a group, with [Nerea Gastanaga](https://www.linkedin.com/in/nereagastanagaartetxe/) · C, processes, signals
 
----
+![Minishell running commands with pipes and redirections](.github/cover.webp)
 
-## Features
+## The brief
 
-- **Command execution**: absolute path, relative path, and `PATH`-based lookup
-- **Built-ins**: `echo`, `cd`, `pwd`, `export`, `unset`, `env`, `exit`
-- **Pipes**: multi-stage pipelines (`cmd1 | cmd2 | cmd3`)
-- **Redirections**: `<`, `>`, `>>`, `<<` (heredoc)
-- **Environment variables**: full `$VAR` expansion and `$?` exit status
-- **Signal handling**: `Ctrl+C`, `Ctrl+D`, `Ctrl+\` behave as in bash
-- **Quote handling**: single and double quotes with correct expansion rules
+Write a shell that behaves like bash. It sounds like little until you stop to think about what happens when you press Enter.
 
-## Build & Run
+## What happens with `cat < notes.txt | grep "hello $USER"`
+
+1. **Split.** Separate words, `|` and `<`, without breaking what is inside quotes.
+2. **Check.** Make sure no command is missing after a pipe and no file after an arrow.
+3. **Replace.** Swap `$USER` for its value. Inside double quotes, yes; inside single ones, no.
+4. **Launch.** One process per command, all at once, with the output of each plugged into the input of the next.
+5. **Wait.** Collect them all and remember how the last one ended, which is what `echo $?` shows.
+
+## The hard part
+
+`cd`, `export` and `exit` cannot be separate programs: a child process cannot change its parent's folder. They have to run inside
+the shell itself. And Ctrl+C must stop the running program, not the shell, and behave differently if you are typing a heredoc.
+
+## What has been fixed since
+
+Compared with bash on more than 90 commands, bugs came up: `grep "a b"` split the text in two and `yes | head` hung, because
+processes ran one at a time. Those parts are rewritten. Today it only differs in what the brief does not ask for, such as `;`.
+
+## Try it
 
 ```bash
+git clone https://github.com/enekomb/minishell.git
+cd minishell
 make
 ./minishell
 ```
 
-## Project Structure
+On a Mac, the third line is `make READLINE=$(brew --prefix readline)`.
 
-```
-minishell/
-├── main/
-│   ├── minishell.c     # Entry point, REPL loop
-│   └── signals.c       # Signal handlers
-├── parsing/            # Lexer and token tree builder
-├── token/              # Token type handling
-├── exec/               # Command execution, pipes, redirections
-├── builtins/           # Built-in command implementations
-├── libft/              # Custom C library
-├── minishell.h         # Shared header
-└── Makefile
-```
-
-## Technical Highlights
-
-| | |
+| System | What you need |
 |---|---|
-| Execution | `fork()` / `execve()` / `waitpid()` |
-| Pipes | `pipe()` + file descriptor management |
-| Signals | `sigaction()` — context-aware handling |
-| Memory | No leaks on all paths (Valgrind verified) |
+| Linux | `sudo apt install build-essential git libreadline-dev` on Debian or Ubuntu |
+| macOS | [Homebrew](https://brew.sh), and `brew install readline` |
+| Windows | [WSL](https://learn.microsoft.com/windows/wsl/install), and then the same as on Linux |
 
-## Skills
+Some ideas once you are inside:
 
-`C` `Process Management` `UNIX Signals` `Pipes` `Memory Management` `Parsing` `Linux`
+```bash
+ls -l | grep make | wc -l
+echo "I am $USER" and '$USER' > who.txt
+cat << end >> who.txt
+export CITY=Bilbao
+echo $CITY $?
+```
+
+`make test` runs 92 sessions in minishell and in bash, and compares them. It needs Python 3.
+
+## The code
+
+A line goes through these folders in this order:
+
+```
+main.c         Reads lines until "exit" or Ctrl+D
+minishell.h    Types and functions shared by all the files
+shell/         Start and end, signals at the prompt, errors
+lexer/         Splits the line into words, pipes and redirections
+parser/        Syntax, heredocs, quotes and $VARIABLES
+executor/      Pipes, redirections, processes and PATH
+builtins/      cd, echo, env, exit, export, pwd and unset
+environment/   The list of variables
+libft/         Our C library
+test/          Sessions compared with bash, and keys in a real terminal
+```
 
 ---
 
-## Academic Integrity
+After handing it in I have gone over it with the help of AI (Claude Code). If you are at 42, read it to
+understand it, but write your own: that is what the project is for.
 
-This repository is shared for **educational and portfolio purposes only**.
-
-**For 42 students:**
-- Do not copy this code for your own project submissions
-- Use it as a reference to understand concepts and approaches
-- Write your own original solution — that is the only way to actually learn
-
-*42's core values are learning through practice, peer collaboration, and genuine problem-solving.*
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE) for details.
-Copyright (c) 2026 Eneko Muñoz Bordona
+[MIT](LICENSE) · Eneko Muñoz Bordona, with Nerea Gastanaga
