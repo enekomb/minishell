@@ -24,19 +24,38 @@ static char	*expand_and_free(char *text, char **environment)
 	return (expanded);
 }
 
+/* The words of a line have no spaces: these come from a variable. */
+static char	*mark_word_ends(char *text)
+{
+	size_t	index;
+
+	index = 0;
+	while (text && text[index])
+	{
+		if (is_space(text[index]))
+			text[index] = WORD_END;
+		index++;
+	}
+	return (text);
+}
+
 /* Text up to the next quote. A $ just before a quote disappears. */
 static char	*read_plain_piece(const char *word, size_t *position,
-	char **environment)
+	char **environment, bool is_split)
 {
 	const size_t	start = *position;
 	size_t			length;
+	char			*text;
 
 	while (word[*position] && !is_quote(word[*position]))
 		(*position)++;
 	length = *position - start;
 	if (environment && word[*position] && word[*position - 1] == '$')
 		length--;
-	return (expand_and_free(ft_substr(word, start, length), environment));
+	text = expand_and_free(ft_substr(word, start, length), environment);
+	if (is_split)
+		return (mark_word_ends(text));
+	return (text);
 }
 
 /* Inside single quotes nothing is replaced. */
@@ -73,8 +92,11 @@ static char	*read_home(const char *word, size_t *position, char **environment)
 	return (ft_strdup(home));
 }
 
-/* Without environment it only removes the quotes. */
-char	*expand_word(const char *word, char **environment)
+/*
+** Without environment it only removes the quotes. With `is_split`, WORD_END
+** takes the place of the spaces that are not inside quotes.
+*/
+char	*expand_word(const char *word, char **environment, bool is_split)
 {
 	char	*result;
 	char	*piece;
@@ -87,7 +109,8 @@ char	*expand_word(const char *word, char **environment)
 		if (is_quote(word[position]))
 			piece = read_quoted_piece(word, &position, environment);
 		else
-			piece = read_plain_piece(word, &position, environment);
+			piece = read_plain_piece(word, &position, environment,
+					is_split);
 		result = join_and_free(result, piece);
 	}
 	return (result);

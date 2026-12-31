@@ -13,64 +13,78 @@
 #include "../minishell.h"
 #include <stdlib.h>
 
-/*
-** A $VARIABLE without quotes that turns out empty is not an argument at all:
-** the word is left without text.
-*/
-static bool	expand_token(t_token *token, char **environment,
-	bool is_file_name)
+/* Without quotes, each word of the value is an argument, and none is none. */
+static bool	set_words(t_token *token, char **words)
+{
+	t_token *const	next = token->next;
+	bool			is_done;
+	int				index;
+
+	token->next = NULL;
+	token->text = words[0];
+	is_done = true;
+	index = 1;
+	while (words[0] && words[index])
+	{
+		is_done = add_token(&token, TOKEN_WORD, words[index]) && is_done;
+		index++;
+	}
+	while (token->next)
+		token = token->next;
+	token->next = next;
+	free(words);
+	return (is_done);
+}
+
+static bool	expand_token(t_token *token, char **environment, bool is_split)
 {
 	const bool	has_quotes = ft_strchr(token->text, '"')
 		|| ft_strchr(token->text, '\'');
-	char		*expanded_word;
+	char		*text;
+	char		**words;
 
-	expanded_word = expand_word(token->text, environment);
-	if (!expanded_word)
-		return (false);
+	text = expand_word(token->text, environment, is_split);
 	free(token->text);
-	token->text = expanded_word;
-	if (!*expanded_word && !has_quotes && !is_file_name)
-	{
-		free(token->text);
-		token->text = NULL;
-	}
-	return (true);
+	token->text = text;
+	if (!text || !is_split || (!*text && has_quotes))
+		return (text != NULL);
+	words = ft_split(text, WORD_END);
+	free(text);
+	token->text = NULL;
+	return (words && set_words(token, words));
 }
 
-/* `link` is the pointer that leads to each token. */
-static void	remove_words_without_text(t_token **link)
+/* "export A=$B" keeps the spaces of B, as bash does. */
+static bool	is_export_value(const t_token *command, const char *text)
 {
-	t_token	*token;
-
-	while (*link)
-	{
-		token = *link;
-		if (token->type == TOKEN_WORD && !token->text)
-		{
-			*link = token->next;
-			token->next = NULL;
-			free_tokens(&token);
-		}
-		else
-			link = &token->next;
-	}
+	return (command && command->text && ft_strchr(text, '=')
+		&& ft_strncmp(command->text, "export", sizeof("export")) == 0);
 }
 
+/* `command` is the first word of each command. */
 bool	expand_words(t_shell *shell)
 {
 	t_token	*token;
+	t_token	*next;
+	t_token	*command;
 	bool	is_file_name;
 
 	token = shell->tokens;
+	command = NULL;
 	is_file_name = false;
 	while (token)
 	{
-		if (token->type == TOKEN_WORD
-			&& !expand_token(token, shell->environment, is_file_name))
+		next = token->next;
+		if (token->type == TOKEN_WORD && !expand_token(token,
+				shell->environment, !is_file_name
+				&& !is_export_value(command, token->text)))
 			return (false);
+		if (token->type == TOKEN_PIPE)
+			command = NULL;
+		else if (token->type == TOKEN_WORD && !is_file_name && !command)
+			command = token;
 		is_file_name = is_redirection(token);
-		token = token->next;
+		token = next;
 	}
-	remove_words_without_text(&shell->tokens);
 	return (true);
 }

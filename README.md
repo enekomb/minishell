@@ -55,7 +55,7 @@ export CITY=Bilbao
 echo $CITY $?
 ```
 
-`make test` runs 92 sessions in minishell and in bash, and compares them. It needs Python 3.
+`make test` runs 110 sessions in minishell and in bash, and compares them. It needs Python 3.
 
 ## The code
 

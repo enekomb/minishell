@@ -59,7 +59,7 @@ static char	*read_heredoc(const char *word, char **environment)
 	char	*delimiter;
 	char	*text;
 
-	delimiter = expand_word(word, NULL);
+	delimiter = expand_word(word, NULL, false);
 	if (!delimiter)
 		return (NULL);
 	if (ft_strchr(word, '\'') || ft_strchr(word, '"'))

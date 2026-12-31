@@ -20,6 +20,8 @@
 
 # define SYNTAX_ERROR 2
 # define INTERRUPTED 130
+/* No one can type it: it separates the words of a variable. */
+# define WORD_END '\001'
 
 typedef enum e_token_type
 {
@@ -33,8 +35,8 @@ typedef enum e_token_type
 
 /*
 ** A piece of the line. Only words have text: it stays as it was typed until
-** parse() removes the quotes and replaces the variables. `heredoc` is the text
-** typed after <<.
+** parse() removes the quotes and replaces the variables, and it is NULL if
+** nothing is left. `heredoc` is the text typed after <<.
 */
 typedef struct s_token
 {
@@ -86,7 +88,7 @@ bool		parse(t_shell *shell);
 bool		check_syntax(const t_token *token);
 bool		read_heredocs(t_shell *shell);
 bool		expand_words(t_shell *shell);
-char		*expand_word(const char *word, char **environment);
+char		*expand_word(const char *word, char **environment, bool is_split);
 char		*expand_variables(const char *text, char **environment);
 
 /* executor */

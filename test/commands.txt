@@ -90,3 +90,21 @@ ls ||
 ls && pwd
 (ls)
 ls ;
+echo a | $MISSING\necho $?
+echo a | $MISSING | cat\necho $?
+$MISSING\necho $?
+$MISSING echo hello
+ls missing | $MISSING > output6\nls output6
+export A="x y"\nprintf "[%s]" $A "$A" a$A"b c"
+export A="  x  y  "\nprintf "[%s]" a$A"b" $A
+export A="echo one two"\n$A
+export A="x y"\nexport B=$A C="$A"\nprintf "[%s]" "$B" "$C"
+export A=" "\nprintf "[%s]" $A "$A" end
+export A="a b"\ngrep $A letters
+exit 9223372036854775807
+exit 9223372036854775808
+exit -9223372036854775808
+exit -9223372036854775809
+exit +7
+exit -
+cd ""\necho $?

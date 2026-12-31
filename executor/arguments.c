@@ -37,7 +37,7 @@ char	**collect_arguments(const t_token *token)
 	{
 		if (is_redirection(token))
 			token = token->next;
-		else
+		else if (token->text)
 			arguments[count++] = ft_strdup(token->text);
 		token = token->next;
 	}
