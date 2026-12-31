@@ -33,7 +33,7 @@ unset PATH\nls
 cd /usr\npwd\necho $PWD $OLDPWD\ncd -\npwd
 cd\npwd
 cd missing
-cd a b
+cd a b\npwd
 cd /tmp | pwd
 echo one > output1\necho two >> output1\ncat output1
 echo x > output1 > output2\ncat output1 output2
